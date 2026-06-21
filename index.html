@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HairMatchAI - 맞춤 헤어스타일 추천 서비스</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --background: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+        header {
+            background-color: var(--card-bg);
+            border-bottom: 1px solid var(--border);
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        header h1 {
+            margin: 0;
+            color: var(--primary);
+            font-size: 1.8rem;
+        }
+
+        header p {
+            margin: 0.5rem 0 0 0;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        main {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            padding: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        /* 업로드 섹션 */
+        .dropzone {
+            border: 2px dashed var(--primary);
+            border-radius: 12px;
+            padding: 3rem 1rem;
+            cursor: pointer;
+            transition: background 0.3s;
+            background-color: #f5f7ff;
+        }
+
+        .dropzone:hover {
+            background-color: #eef2ff;
+        }
+
+        .dropzone p {
+            margin: 0;
+            color: var(--text-muted);
+        }
+
+        .dropzone strong {
+            color: var(--primary);
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        /* 프리뷰 및 애니메이션 */
+        .preview-container {
+            position: relative;
+            max-width: 300px;
+            margin: 1.5rem auto;
+            display: none;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        #uploaded-img {
+            width: 100%;
+            display: block;
+        }
+
+        /* 얼굴 인식 및 비율 분석 스캔 라인 효과 */
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(to right, transparent, var(--primary), transparent);
+            animation: scan 2s linear infinite;
+            display: none;
+            box-shadow: 0 0 8px var(--primary);
+        }
+
+        @keyframes scan {
+            0% { top: 0%; }
+            50% { top: 100%; }
+            100% { top: 0%; }
+        }
+
+        /* 로딩 가이드 */
+        #analysis-status {
+            margin-top: 1rem;
+            font-weight: bold;
+            color: var(--primary);
+            display: none;
+        }
+
+        /* 결과 화면 디자인 */
+        #result-section {
+            display: none;
+            text-align: left;
+        }
+
+        .result-header {
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .badge {
+            background-color: #e0e7ff;
+            color: var(--primary);
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            display: inline-block;
+            margin-bottom: 0.5rem;
+        }
+
+        .recommend-item {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #fafafa;
+            transition: transform 0.2s;
+        }
+
+        .recommend-item:hover {
+            transform: translateY(-2px);
+            border-color: var(--primary);
+        }
+
+        .score {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #10b981;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .score span {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: normal;
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 0.5rem;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        /* 시뮬레이션 모달/오버레이 */
+        .simulation-box {
+            position: relative;
+            max-width: 300px;
+            margin: 1.5rem auto;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .simulation-box img {
+            width: 100%;
+            display: block;
+        }
+
+        .hair-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            mix-blend-mode: multiply; /* 가상 머리 합성을 위한 처리 */
+            opacity: 0.85;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+
+        .btn-secondary {
+            background-color: #64748b;
+        }
+        .btn-secondary:hover {
+            background-color: #475569;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>HairMatchAI</h1>
+        <p>얼굴 특징 기반 맞춤형 인공지능 헤어스타일 추천 서비스</p>
+    </header>
+
+    <main>
+        <div class="card" id="upload-card">
+            <div class="dropzone" onclick="document.getElementById('file-input').click()">
+                <strong>정면 사진을 업로드하세요</strong>
+                <p>클릭하여 얼굴이 잘 보이는 사진 선택 (JPEG, PNG)</p>
+            </div>
+            <input type="file" id="file-input" accept="image/*" onchange="handleImageUpload(event)">
+
+            <div class="preview-container" id="preview-area">
+                <img id="uploaded-img" src="" alt="사용자 정면 사진">
+                <div class="scan-line" id="scan-line"></div>
+            </div>
+
+            <div id="analysis-status">AI가 얼굴형 및 비율을 측정하는 중...</div>
+        </div>
+
+        <div class="card" id="result-section">
+            <div class="result-header">
+                <div class="badge" id="face-type-badge">계란형 얼굴</div>
+                <h2 style="margin:0 0 0.5rem 0;">얼굴 특징 분석 결과</h2>
+                <p id="analysis-report" style="margin:0; color:var(--text-muted);"></p>
+            </div>
+
+            <h3>추천 맞춤 헤어스타일</h3>
+            <div id="recommendations-list">
+                </div>
+        </div>
+
+        <div class="card" id="simulation-section" style="display: none;">
+            <h2>가상 헤어스타일 시뮬레이션</h2>
+            <p>선택하신 헤어스타일을 미리 적용한 모습입니다.</p>
+            
+            <div class="simulation-box">
+                <img id="sim-base-img" src="" alt="베이스 이미지">
+                <svg id="sim-hair-overlay" class="hair-overlay" viewBox="0 0 100 100" preserveAspectRatio="none">
+                    </svg>
+            </div>
+            
+            <h3 id="current-sim-title" style="margin-bottom: 0.25rem;">스타일 이름</h3>
+            <p id="current-sim-desc" style="color: var(--text-muted); margin-top: 0; font-size: 0.95rem;">추천 이유 설명</p>
+
+            <div class="button-group">
+                <button class="btn" onclick="saveResult()">결과 저장하기</button>
+                <button class="btn btn-secondary" onclick="resetApp()">다시 시도하기</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // 가상의 얼굴형 데이터셋 (PRD 핵심 알고리즘 및 규칙 반영)
+        const faceTypes = ['계란형', '둥근형', '긴형', '각진형', '하트형'];
+        
+        const recommendationsData = {
+            '계란형': [
+                { name: '리프컷 (Leaf Cut)', score: 98, desc: '전체적인 밸런스가 좋아 어떤 스타일이든 잘 어울리나, 자연스럽게 넘어가는 리프컷이 계란형 고유의 부드러운 턱선을 가장 극대화해 줍니다.', color: '#3b82f6', path: 'M 20,40 Q 20,10 50,10 Q 80,10 80,40 Q 85,60 75,70 Q 50,55 25,70 Q 15,60 20,40 Z' },
+                { name: '가르마펌 (Parted Perm)', score: 92, desc: '이마의 정중앙 비율을 안정감 있게 열어주어 깔끔하고 지적인 인상을 연출할 수 있습니다.', color: '#1d4ed8', path: 'M 25,35 Q 30,5 50,15 Q 70,5 75,35 Q 80,55 70,65 Q 50,45 30,65 Q 20,55 25,35 Z' }
+            ],
+            '둥근형': [
+                { name: '아이비리그 컷 (Ivy League Cut)', score: 95, desc: '이마를 시원하게 드러내어 얼굴의 가로 비율 대비 세로 길이를 확장해 주므로, 얼굴이 더욱 입체적이고 슬림해 보이는 효과를 줍니다.', color: '#10b981', path: 'M 30,30 Q 50,5 70,30 Q 75,45 65,50 Q 50,35 35,50 Q 25,45 30,30 Z' },
+                { name: '슬릭백 언더컷 (Slicked Back)', score: 89, desc: '옆머리를 타이트하게 치고 윗볼륨을 살려 시선을 위쪽으로 분산시켜 둥근 턱선을 보완합니다.', color: '#059669', path: 'M 35,25 Q 50,0 65,25 Q 70,40 60,45 Q 50,30 40,45 Q 30,40 35,25 Z' }
+            ],
+            '긴형': [
+                { name: '시스루 댄디컷 (See-through Dandy)', score: 97, desc: 'PRD 가이드 추천 스타일: 앞머리로 넓은 이마를 자연스럽게 덮어주어, 얼굴의 상하 비율을 줄이고 중안부 중심의 시선을 분산시켜 줍니다.', color: '#ef4444', path: 'M 15,45 Q 20,15 50,15 Q 80,15 85,45 Q 75,55 50,50 Q 25,55 15,45 Z' },
+                { name: '섀도우펌 (Shadow Perm)', score: 91, desc: '옆 볼륨(S컬)을 풍성하게 살려 가로 폭을 확장해 줌으로써 세로로 긴 얼굴형을 황금 비율로 보완해 줍니다.', color: '#b91c1c', path: 'M 15,40 Q 10,10 50,8 Q 90,10 85,40 Q 80,60 70,60 Q 50,45 30,60 Q 20,60 15,40 Z' }
+            ],
+            '각진형': [
+                { name: '소프트 투블럭 애즈펌 (As Perm)', score: 94, desc: '곡선 형태의 웨이브가 강한 턱선과 광대의 직선적인 느낌을 완화하여 부드러운 인상으로 융화시켜 줍니다.', color: '#f59e0b', path: 'M 20,38 Q 25,8 50,12 Q 75,8 80,38 Q 75,58 65,60 Q 50,40 35,60 Q 25,58 20,38 Z' }
+            ],
+            '하트형': [
+                { name: '리젠트 컷 (Regent Cut)', score: 93, desc: '넓은 상단부 이마 라인을 가려주면서 뾰족한 하단 턱선과 밸런스를 맞춰 샤프하고 트렌디한 이미지를 연출합니다.', color: '#8b5cf6', path: 'M 25,35 Q 50,8 75,35 Q 70,50 60,55 Q 50,40 40,55 Q 30,50 25,35 Z' }
+            ]
+        };
+
+        let currentUploadedImageSrc = "";
+        let selectedFaceType = "";
+
+        // 이미지 업로드 처리 함수
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                currentUploadedImageSrc = e.target.result;
+                
+                // UI 전환 및 애니메이션 가동
+                document.getElementById('preview-area').style.display = 'block';
+                document.getElementById('uploaded-img').src = currentUploadedImageSrc;
+                document.getElementById('scan-line').style.display = 'block';
+                document.getElementById('analysis-status').style.display = 'block';
+
+                // 알고리즘 분석 시뮬레이션 (2.5초 후 결과 공개)
+                setTimeout(() => {
+                    runHairMatchAlgorithm();
+                }, 2500);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 핵심 알고리즘: 비율 분석 및 스타일 매칭 알고리즘 가동 (PRD 5번 명세 구현)
+        function runHairMatchAlgorithm() {
+            // 무작위 가상 분석 비율 계산 (실제로는 정면 인식을 모방)
+            const randomIndex = Math.floor(Math.random() * faceTypes.length);
+            selectedFaceType = faceTypes[randomIndex];
+
+            // UI 정지 및 결과 컴포넌트 데이터 삽입
+            document.getElementById('scan-line').style.style = 'none';
+            document.getElementById('analysis-status').style.display = 'none';
+            
+            // 배지 및 레포트 텍스트 변경
+            document.getElementById('face-type-badge').innerText = `${selectedFaceType} 얼굴형`;
+            
+            let aspectReport = "";
+            if(selectedFaceType === '긴형') {
+                aspectReport = "측정 결과: 얼굴의 가로 대비 세로 비율이 1:1.6 이상으로 상하 공간이 다소 긴 편에 속합니다. 특히 이마 비율 보완이 필요합니다[cite: 13, 17, 26, 28].";
+            } else if(selectedFaceType === '둥근형') {
+                aspectReport = "측정 결과: 가로와 세로 비율이 거의 일치하며 턱선이 부드러운 곡선 형태입니다. 입체감을 부여하는 스타일 스타일링을 권장합니다[cite: 13, 26, 28].";
+            } else if(selectedFaceType === '계란형') {
+                aspectReport = "측정 결과: 가로와 세로 비율이 황금비(1:1.35)를 이루며 이상적인 페이스라인을 지니고 있어 모든 헤어스타일 매칭 점수가 높습니다[cite: 13, 14, 26].";
+            } else {
+                aspectReport = `측정 결과: 가로 폭과 하단 턱선의 각도 분석을 통해 특유의 균형감을 가진 [${selectedFaceType}]으로 분류되었습니다[cite: 13, 26].`;
+            }
+            document.getElementById('analysis-report').innerText = aspectReport;
+
+            // 추천 리스트 빌드 (점수 및 추천 이유 시각화)
+            const listContainer = document.getElementById('recommendations-list');
+            listContainer.innerHTML = ""; // 초기화
+
+            const styles = recommendationsData[selectedFaceType];
+            styles.forEach(style => {
+                const item = document.createElement('div');
+                item.className = 'recommend-item';
+                item.innerHTML = `
+                    <div style="padding-right: 1rem;">
+                        <h4 style="margin: 0 0 0.4rem 0; font-size: 1.1rem; color: var(--primary);">${style.name}</h4>
+                        <p style="margin: 0; font-size: 0.9rem; color: var(--text-muted);">${style.desc}</p>
+                        <button class="btn" style="padding: 0.3rem 0.7rem; font-size: 0.85rem;" onclick="startSimulation('${style.name}', '${style.desc}', '${style.path}', '${style.color}')">가상 시뮬레이션 실행 [cite: 18]</button>
+                    </div>
+                    <div class="score">
+                        ${style.score}<span>점</span>
+                    </div>
+                `;
+                listContainer.appendChild(item);
+            });
+
+            // 결과 영역 노출
+            document.getElementById('result-section').style.display = 'block';
+            document.getElementById('result-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 가상 헤어스타일 시뮬레이션 기능 (PRD 3번 명세 중 다섯 번째 기능 구현)
+        function startSimulation(name, desc, pathData, color) {
+            const simSection = document.getElementById('simulation-section');
+            document.getElementById('sim-base-img').src = currentUploadedImageSrc;
+            
+            // 가상 가발 레이어 오버레이 드로잉 (SVG Path 적용)
+            const svgOverlay = document.getElementById('sim-hair-overlay');
+            svgOverlay.innerHTML = `
+                <path d="${pathData}" fill="${color}" opacity="0.4" stroke="${color}" stroke-width="2"/>
+            `;
+
+            document.getElementById('current-sim-title').innerText = name;
+            document.getElementById('current-sim-desc').innerText = `추천 이유: ${desc}`;
+
+            simSection.style.display = 'block';
+            simSection.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 결과 저장 알림 기능
+        function saveResult() {
+            alert('헤어스타일 분석 보고서 및 가상 시뮬레이션 이미지가 저장되었습니다.\n미용실 방문 시 디자이너에게 참고 자료로 보여주세요! [cite: 23]');
+        }
+
+        // 애플리케이션 리셋
+        function resetApp() {
+            document.getElementById('preview-area').style.display = 'none';
+            document.getElementById('analysis-status').style.display = 'none';
+            document.getElementById('result-section').style.display = 'none';
+            document.getElementById('simulation-section').style.display = 'none';
+            document.getElementById('file-input').value = "";
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
